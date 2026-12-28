@@ -78,3 +78,6 @@ python3 -m unittest discover -s tests -v
 ```
 
 The tests compress and restore the samples, every byte value, random data and long codes, and check that damaged files give a clear error. GitHub Actions runs them with memory checks (AddressSanitizer) turned on.
+
+## License
+MIT. See [LICENSE](LICENSE).
