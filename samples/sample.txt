@@ -16,6 +16,6 @@ The steps are:
 
 Because no code is a prefix of another code, the compressed bits can be decoded
 unambiguously by walking the tree from the root, one bit at a time, until a leaf
-is reached. This project demonstrates dynamic memory allocation, binary trees,
+is reached. This program demonstrates dynamic memory allocation, binary trees,
 tree traversals, a binary heap used as a priority queue, and basic hashing
 (the frequency table is an array indexed directly by the byte value).

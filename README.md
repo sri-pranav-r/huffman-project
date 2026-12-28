@@ -1,39 +1,15 @@
 # Huffman File Compressor
 
-The compression engine is written in C and uses only
-basic data structures: dynamic memory allocation, a binary tree, tree traversals,
-a binary min heap used as a priority queue, and a frequency table (basic
-hashing by direct addressing). A small web page lets you drop a file in and
-get the compressed (or restored) file back.
+[![Tests](https://github.com/sri-pranav-r/huffman-project/actions/workflows/tests.yml/badge.svg)](https://github.com/sri-pranav-r/huffman-project/actions/workflows/tests.yml)
 
-## Folder layout
+A lossless file compressor written from scratch in C. It builds a Huffman tree with a binary min heap, packs the codes into bits, and can print the code table and the tree so you can see what it did. A small web page lets you drop in a file and get the compressed or restored one back.
 
-```
-backend/    the C program (this is the project)
-  huffman.h   structs + function declarations
-  heap.c      min heap: createHeap, insertHeap, extractMin, freeHeap
-  huffman.c   frequency count, tree build, code generation, tree printout, compress, decompress
-  main.c      command line: ./huff compress|decompress <in> <out>
-  Makefile    build with: make
-frontend/   thin web UI
-  server.py   Python standard-library web server that runs ./huff
-  index.html  the drop-in-file page
-samples/    files to test with
-```
+![Web page showing the size saved for a compressed file](docs/images/web-page.png)
 
-The compiled program `backend/huff` is not included (mail services and
-upload sites block executables). Run `make` in `backend/`, or just start the
-web server, and it is built in a second. To try a file that does not
-compress well, make a random one with:
+## Quick start
+You need a C compiler and `make`. The web page also needs Python 3, with no extra packages.
 
-```
-head -c 5000 /dev/urandom > samples/random.bin
-```
-
-## Run it
-
-Build and use from the terminal:
-
+### Command line
 ```
 cd backend
 make
@@ -42,23 +18,35 @@ make
 cmp ../samples/sample.txt restored.txt      # no output means identical
 ```
 
-Compress prints a summary (sizes and number of distinct symbols), the code
-table, and the Huffman tree as an indented pre-order traversal. The web page
-shows the table and the tree in their own tabs.
+Compressing prints the sizes, the number of distinct symbols, the code table and the tree.
 
-Or with the web page:
-
+### Web page
 ```
 python3 frontend/server.py
 ```
-then open http://localhost:8000 in a browser. The server compiles the C
-program automatically the first time if `backend/huff` does not exist.
+
+Open http://localhost:8000. The server builds the C program the first time if it needs to, and only accepts connections from your own computer.
+
+## Project structure
+```
+backend/            the compressor
+  huffman.h         structs and function declarations
+  heap.c            min heap: insert, extract the minimum
+  huffman.c         frequency count, tree, codes, compress, decompress
+  main.c            command line
+  Makefile
+frontend/           web page
+  server.py         standard-library web server that runs the C program
+  index.html
+samples/            files to try
+tests/              round trips and damaged files
+```
 
 ## How it works
 
 1. **Count frequencies.** Read the file byte by byte and do `freq[c]++` on an
    `int freq[256]` array. The byte value is used directly as the array index,
-   which is the simplest form of hashing.
+   so no hash function is needed.
 2. **Build the tree with a min heap.** Every symbol with a non-zero count
    becomes a leaf node and is inserted into a min heap ordered by frequency.
    While the heap has more than one node: extract the two smallest, create a
@@ -77,3 +65,16 @@ program automatically the first time if `backend/huff` does not exist.
    on a leaf output the symbol and jump back to the root.
 6. **Free memory.** The tree is freed with a post-order traversal so children
    are freed before their parent.
+
+## Limits
+- Files must be smaller than 2 GB, because counts are stored in an `int`.
+- The header uses the computer's own byte order, so restore a `.huf` file on the same kind of machine that made it.
+- Files that are already compressed, very small, or random can come out larger, because the header is stored too.
+
+## Tests
+```
+make -C backend
+python3 -m unittest discover -s tests -v
+```
+
+The tests compress and restore the samples, every byte value, random data and long codes, and check that damaged files give a clear error. GitHub Actions runs them with memory checks (AddressSanitizer) turned on.

@@ -6,5 +6,5 @@ samples/*.bin
 # macOS and editor junk
 .DS_Store
 __pycache__/
-# personal study notes, not part of the project
+# local notes
 STUDY_GUIDE.md

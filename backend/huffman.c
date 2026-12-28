@@ -274,15 +274,26 @@ int decompressFile(const char *inPath, const char *outPath)
         fclose(in);
         return 1;
     }
-    for (int i = 0; i < distinct; i++) {
+    /* Read the table, checking every value so a damaged file gives an error, not a crash. */
+    int valid = distinct >= 0 && distinct <= NUM_SYMBOLS;
+    long long sum = 0;
+    for (int i = 0; valid && i < distinct; i++) {
         unsigned char symbol;
         int count;
-        fread(&symbol, sizeof(unsigned char), 1, in);
-        fread(&count, sizeof(int), 1, in);
-        freq[symbol] = count;
+        valid = fread(&symbol, sizeof(unsigned char), 1, in) == 1
+                && fread(&count, sizeof(int), 1, in) == 1
+                && count > 0 && freq[symbol] == 0;
+        if (valid) {
+            freq[symbol] = count;
+            sum += count;
+        }
     }
     int total = 0;
-    fread(&total, sizeof(int), 1, in);
+    if (!valid || fread(&total, sizeof(int), 1, in) != 1 || total != sum) {
+        printf("Error: %s is damaged (bad header)\n", inPath);
+        fclose(in);
+        return 1;
+    }
 
     /* Same frequencies + same code = same tree as the compressor built. */
     struct Node *root = buildHuffmanTree(freq);
@@ -328,6 +339,11 @@ int decompressFile(const char *inPath, const char *outPath)
     fclose(in);
     fclose(out);
     freeTree(root);
+
+    if (written < total) {
+        printf("Error: %s is damaged (only %d of %d bytes could be restored)\n", inPath, written, total);
+        return 1;
+    }
 
     printf("Decompressed size: %d bytes\n", written);
     return 0;

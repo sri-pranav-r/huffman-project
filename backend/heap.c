@@ -70,7 +70,7 @@ static void siftDown(struct MinHeap *heap, int i)
 void insertHeap(struct MinHeap *heap, struct Node *node)
 {
     if (heap->size == heap->capacity)
-        return;                         /* heap is full (never happens in this project) */
+        return;                         /* heap is full (never happens: there are at most 256 symbols) */
 
     heap->array[heap->size] = node;
     heap->size++;
